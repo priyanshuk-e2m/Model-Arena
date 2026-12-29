@@ -1,0 +1,76 @@
+{
+  "users": [
+    {
+      "name": "Alice Chen",
+      "email": "alice@agency.local",
+      "password": "password123"
+    },
+    {
+      "name": "Bob Patel",
+      "email": "bob@agency.local",
+      "password": "password123"
+    }
+  ],
+  "tasks": [
+    {
+      "name": "Customer Support Reply",
+      "default_prompt": "Draft a polite, concise response to a customer asking for a refund on a delayed order.",
+      "alpha": 0.5,
+      "beta": 0.3,
+      "gamma": 0.2,
+      "models_config": [
+        {"model_id": "openai/gpt-4o-mini", "cost_label": "$", "cost_usd": 0.0004},
+        {"model_id": "anthropic/claude-3.5-sonnet", "cost_label": "$$$", "cost_usd": 0.0045},
+        {"model_id": "google/gemini-2.0-flash-001", "cost_label": "$", "cost_usd": 0.0003}
+      ]
+    },
+    {
+      "name": "SQL Query Generation",
+      "default_prompt": "Write a PostgreSQL query to find the top 5 customers by total spend in the last 30 days.",
+      "alpha": 0.6,
+      "beta": 0.2,
+      "gamma": 0.2,
+      "models_config": [
+        {"model_id": "openai/gpt-4o-mini", "cost_label": "$", "cost_usd": 0.0005},
+        {"model_id": "anthropic/claude-3.5-sonnet", "cost_label": "$$$", "cost_usd": 0.005},
+        {"model_id": "deepseek/deepseek-chat", "cost_label": "$", "cost_usd": 0.0002}
+      ]
+    },
+    {
+      "name": "Marketing Ad Copy",
+      "default_prompt": "Write 3 punchy LinkedIn ad headlines for an AI workflow automation tool for agencies.",
+      "alpha": 0.5,
+      "beta": 0.25,
+      "gamma": 0.25,
+      "models_config": [
+        {"model_id": "openai/gpt-4o-mini", "cost_label": "$", "cost_usd": 0.0004},
+        {"model_id": "anthropic/claude-3.5-sonnet", "cost_label": "$$$", "cost_usd": 0.004},
+        {"model_id": "google/gemini-2.0-flash-001", "cost_label": "$", "cost_usd": 0.0003}
+      ]
+    },
+    {
+      "name": "Contract Clause Summary",
+      "default_prompt": "Summarize the key risks in an indemnification clause for a SaaS vendor agreement in 3 bullet points.",
+      "alpha": 0.7,
+      "beta": 0.15,
+      "gamma": 0.15,
+      "models_config": [
+        {"model_id": "openai/gpt-4o-mini", "cost_label": "$", "cost_usd": 0.0006},
+        {"model_id": "anthropic/claude-3.5-sonnet", "cost_label": "$$$", "cost_usd": 0.006},
+        {"model_id": "google/gemini-2.0-flash-001", "cost_label": "$", "cost_usd": 0.0004}
+      ]
+    },
+    {
+      "name": "Bug Triage & Root Cause",
+      "default_prompt": "Given an asyncpg UndefinedTableError in FastAPI, explain the likely cause and 2-step fix.",
+      "alpha": 0.6,
+      "beta": 0.2,
+      "gamma": 0.2,
+      "models_config": [
+        {"model_id": "openai/gpt-4o-mini", "cost_label": "$", "cost_usd": 0.0005},
+        {"model_id": "anthropic/claude-3.5-sonnet", "cost_label": "$$$", "cost_usd": 0.005},
+        {"model_id": "deepseek/deepseek-chat", "cost_label": "$", "cost_usd": 0.0002}
+      ]
+    }
+  ]
+}
