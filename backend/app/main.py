@@ -1,12 +1,20 @@
+import logging
 import os
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
-from app.database import engine
+from app.database import AsyncSessionLocal, engine
+
+# Ensure repo root is on sys.path so `seed.loader` is importable
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))
 
 
 @asynccontextmanager
@@ -15,6 +23,16 @@ async def lifespan(app: FastAPI):
         timeout=httpx.Timeout(15.0, connect=5.0),
         limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
     )
+
+    # Idempotent seed on startup (skips if tasks table is already populated or not migrated yet)
+    try:
+        from seed.loader import seed_database
+
+        async with AsyncSessionLocal() as db:
+            await seed_database(db)
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).warning("Skipping seed on startup: %s", exc)
+
     try:
         yield
     finally:
