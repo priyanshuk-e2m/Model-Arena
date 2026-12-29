@@ -8,7 +8,10 @@ import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.arena import router as arena_router
 from app.api.auth import router as auth_router
+from app.api.leaderboard import router as leaderboard_router
+from app.api.tasks import router as tasks_router
 from app.database import AsyncSessionLocal, engine
 
 # Ensure repo root is on sys.path so `seed.loader` is importable
@@ -20,7 +23,7 @@ if str(REPO_ROOT) not in sys.path:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.http_client = httpx.AsyncClient(
-        timeout=httpx.Timeout(15.0, connect=5.0),
+        timeout=httpx.Timeout(30.0, connect=5.0),
         limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
     )
 
@@ -55,6 +58,9 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(tasks_router)
+app.include_router(arena_router)
+app.include_router(leaderboard_router)
 
 
 @app.get("/health")
