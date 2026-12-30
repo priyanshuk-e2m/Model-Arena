@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../api/client";
 
+const VOTES_PER_PAGE = 5;
+
 export default function LeaderboardPage({ user }) {
   const [board, setBoard] = useState([]);
   const [loadingBoard, setLoadingBoard] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [votes, setVotes] = useState([]);
+  const [votesPage, setVotesPage] = useState(1);
   const [loadingVotes, setLoadingVotes] = useState(false);
   const [error, setError] = useState("");
 
@@ -23,6 +26,7 @@ export default function LeaderboardPage({ user }) {
 
   useEffect(() => {
     if (!selectedTaskId) return;
+    setVotesPage(1);
     setLoadingVotes(true);
     apiRequest(`/leaderboard/${selectedTaskId}/votes`)
       .then(setVotes)
@@ -31,6 +35,10 @@ export default function LeaderboardPage({ user }) {
   }, [selectedTaskId]);
 
   const selectedTask = board.find((t) => t.task_id === selectedTaskId);
+  const totalPages = Math.max(1, Math.ceil(votes.length / VOTES_PER_PAGE));
+  const currentPage = Math.min(votesPage, totalPages);
+  const startIdx = (currentPage - 1) * VOTES_PER_PAGE;
+  const paginatedVotes = votes.slice(startIdx, startIdx + VOTES_PER_PAGE);
 
   if (loadingBoard) {
     return (
@@ -130,9 +138,16 @@ export default function LeaderboardPage({ user }) {
               </div>
 
               <div className="lb-votes-section">
-                <h2>
-                  {user?.role === "admin" ? "All votes" : "Your votes"} ({loadingVotes ? "…" : votes.length})
-                </h2>
+                <div className="lb-votes-head">
+                  <h2>
+                    {user?.role === "admin" ? "All votes" : "Your votes"} ({loadingVotes ? "…" : votes.length})
+                  </h2>
+                  {!loadingVotes && votes.length > VOTES_PER_PAGE && (
+                    <span className="quiet">
+                      Showing {startIdx + 1}–{Math.min(startIdx + VOTES_PER_PAGE, votes.length)} of {votes.length}
+                    </span>
+                  )}
+                </div>
                 {loadingVotes ? (
                   <div className="skeleton-stack">
                     {[1, 2, 3].map((i) => (
@@ -142,24 +157,68 @@ export default function LeaderboardPage({ user }) {
                 ) : votes.length === 0 ? (
                   <p className="quiet">No individual votes yet.</p>
                 ) : (
-                  votes.map((v) => (
-                    <div key={v.vote_id} className="vote-line">
-                      <div>
-                        <strong>{v.model_id}</strong>
+                  <>
+                    {paginatedVotes.map((v) => (
+                      <div key={v.vote_id} className="vote-line">
+                        <div>
+                          <strong>{v.model_id}</strong>
+                          <p className="quiet">
+                            {v.voter_name}
+                            {v.is_llm_judge ? " · LLM" : ""}
+                            {v.latency_ms != null ? ` · ${v.latency_ms} ms` : ""}
+                          </p>
+                        </div>
                         <p className="quiet">
-                          {v.voter_name}
-                          {v.is_llm_judge ? " · LLM" : ""}
-                          {v.latency_ms != null ? ` · ${v.latency_ms} ms` : ""}
+                          Q {v.quality_score} · S {v.speed_score} · C {v.cost_score} ·{" "}
+                          <span className="vote-score" style={{ color: "var(--text)" }}>
+                            {v.combined_score}
+                          </span>
                         </p>
                       </div>
-                      <p className="quiet">
-                        Q {v.quality_score} · S {v.speed_score} · C {v.cost_score} ·{" "}
-                        <span className="vote-score" style={{ color: "var(--text)" }}>
-                          {v.combined_score}
-                        </span>
-                      </p>
-                    </div>
-                  ))
+                    ))}
+
+                    {totalPages > 1 && (
+                      <nav className="lb-pagination" aria-label="Votes pagination">
+                        <button
+                          type="button"
+                          className="btn-quiet"
+                          disabled={currentPage === 1}
+                          onClick={() => setVotesPage((p) => Math.max(1, p - 1))}
+                        >
+                          Previous
+                        </button>
+
+                        <div className="lb-page-numbers">
+                          {getPageNumbers(currentPage, totalPages).map((item, idx) =>
+                            item === "…" ? (
+                              <span key={`ellipsis-${idx}`} className="lb-page-ellipsis">
+                                …
+                              </span>
+                            ) : (
+                              <button
+                                key={item}
+                                type="button"
+                                className={`lb-page-btn ${item === currentPage ? "is-active" : ""}`}
+                                aria-current={item === currentPage ? "page" : undefined}
+                                onClick={() => setVotesPage(item)}
+                              >
+                                {item}
+                              </button>
+                            )
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          className="btn-quiet"
+                          disabled={currentPage === totalPages}
+                          onClick={() => setVotesPage((p) => Math.min(totalPages, p + 1))}
+                        >
+                          Next
+                        </button>
+                      </nav>
+                    )}
+                  </>
                 )}
               </div>
             </>
@@ -168,4 +227,18 @@ export default function LeaderboardPage({ user }) {
       </div>
     </section>
   );
+}
+
+function getPageNumbers(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  if (current > 3) pages.push("…");
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (current < total - 2) pages.push("…");
+  pages.push(total);
+  return pages;
 }
