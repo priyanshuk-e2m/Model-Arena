@@ -36,7 +36,7 @@ async def _stream_single_model(
     payload = {
         "model": model_id,
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": 1000,
+        "max_tokens": 4000,
         "stream": True,
         "stream_options": {"include_usage": True},
     }

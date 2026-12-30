@@ -2,15 +2,14 @@ import { useState } from "react";
 import { apiRequest, setToken } from "../api/client";
 
 export default function AuthGate({ onSuccess }) {
-  const [mode, setMode] = useState("login");
+  const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e, mode) {
     e.preventDefault();
     setError("");
     setLoading(true);
@@ -30,92 +29,102 @@ export default function AuthGate({ onSuccess }) {
     }
   }
 
-  const submitLabel = loading
-    ? mode === "login"
-      ? "Signing in..."
-      : "Creating account..."
-    : mode === "login"
-      ? "Sign in"
-      : "Create account";
-
   return (
-    <div className="gate">
-      <span className="wordmark">Model Arena</span>
-
-      <form className="gate-form" onSubmit={handleSubmit}>
-        <h1>{mode === "login" ? "Sign in" : "Create an account"}</h1>
-        <p className="gate-lead">
-          {mode === "login"
-            ? "Sign in to run a blind bench and read the board."
-            : "Use your team email. You will score drafts before the model names show."}
-        </p>
-
-        {mode === "register" && (
-          <label className="field">
-            <span className="field-label">Name</span>
+    <div className="auth-screen">
+      <div className="auth-wrap">
+        <form
+          className={`auth-form ${isRegister ? "is-off" : ""}`}
+          style={{ visibility: isRegister ? "hidden" : "visible" }}
+          onSubmit={(e) => handleSubmit(e, "login")}
+        >
+          <h1>Log in</h1>
+          <label className="auth-field">
+            Email
             <input
-              type="text"
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
+              type="email"
+              placeholder="you@agency.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required={!isRegister}
             />
           </label>
-        )}
-
-        <label className="field">
-          <span className="field-label">Email</span>
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-
-        <label className="field">
-          <span className="field-label">Password</span>
-          <span className="password-row">
+          <label className="auth-field">
+            Password
             <input
-              type={showPassword ? "text" : "password"}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              type="password"
+              placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              required
+              required={!isRegister}
             />
-            <button type="button" className="text-button" onClick={() => setShowPassword((s) => !s)}>
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </span>
-        </label>
+          </label>
+          {error && !isRegister && (
+            <p className="alert" role="alert">{error}</p>
+          )}
+          <button className="btn-primary" type="submit" disabled={loading}>
+            {loading ? "Signing in..." : "Log in"}
+          </button>
+        </form>
 
-        {error && (
-          <p className="alert" role="alert">
-            {error}
-          </p>
-        )}
+        <form
+          className={`auth-form ${!isRegister ? "is-off" : ""}`}
+          style={{ visibility: isRegister ? "visible" : "hidden" }}
+          onSubmit={(e) => handleSubmit(e, "register")}
+        >
+          <h1>Create account</h1>
+          <label className="auth-field">
+            Name
+            <input
+              type="text"
+              placeholder="Alice Chen"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required={isRegister}
+            />
+          </label>
+          <label className="auth-field">
+            Email
+            <input
+              type="email"
+              placeholder="you@agency.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required={isRegister}
+            />
+          </label>
+          <label className="auth-field">
+            Password
+            <input
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required={isRegister}
+            />
+          </label>
+          {error && isRegister && (
+            <p className="alert" role="alert">{error}</p>
+          )}
+          <button className="btn-primary" type="submit" disabled={loading}>
+            {loading ? "Creating..." : "Sign up"}
+          </button>
+        </form>
 
-        <button className="btn-primary" type="submit" disabled={loading}>
-          {submitLabel}
-        </button>
-
-        <p className="quiet">
-          {mode === "login" ? "Need an account? " : "Already have an account? "}
+        <div className="auth-brand" style={{ left: isRegister ? "0%" : "50%" }}>
+          <h2>Model Arena</h2>
+          <p>{isRegister ? "Already have an account?" : "New here?"}</p>
           <button
             type="button"
-            className="text-button"
+            className="auth-toggle-btn"
             onClick={() => {
-              setMode(mode === "login" ? "register" : "login");
+              setIsRegister((r) => !r);
               setError("");
             }}
           >
-            {mode === "login" ? "Create one" : "Sign in"}
+            {isRegister ? "Log in" : "Register"}
           </button>
-        </p>
-      </form>
-
-      <p className="gate-foot">Drafts stay blind until someone scores them.</p>
+        </div>
+      </div>
     </div>
   );
 }

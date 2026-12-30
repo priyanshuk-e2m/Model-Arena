@@ -3,6 +3,7 @@ import { API_URL, apiRequest, getToken } from "../api/client";
 
 export default function ArenaPage({ onRequireAuth }) {
   const [tasks, setTasks] = useState([]);
+  const [loadingTasks, setLoadingTasks] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [running, setRunning] = useState(false);
@@ -22,7 +23,8 @@ export default function ArenaPage({ onRequireAuth }) {
           setPrompt(data[0].default_prompt);
         }
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(err.message))
+      .finally(() => setLoadingTasks(false));
   }, []);
 
   const selectedTask = tasks.find((t) => String(t.id) === selectedTaskId);
@@ -175,6 +177,26 @@ export default function ArenaPage({ onRequireAuth }) {
   const isVotingPhase = Boolean(runId) && !running;
   const hasDrafts = Object.keys(cards).length > 0;
 
+  if (loadingTasks) {
+    return (
+      <section className="brief" aria-busy="true" aria-label="Loading bench">
+        <div className="brief-top">
+          <div className="field">
+            <div className="skeleton" style={{ width: 90, height: 14 }} />
+            <div className="skeleton" style={{ width: "100%", height: 44 }} />
+          </div>
+          <div className="skeleton" style={{ width: 220, height: 20 }} />
+        </div>
+        <div className="prompt-lock skeleton-stack">
+          <div className="skeleton" style={{ width: 60, height: 14 }} />
+          <div className="skeleton" style={{ width: "92%", height: 16 }} />
+          <div className="skeleton" style={{ width: "70%", height: 16 }} />
+        </div>
+        <div className="skeleton" style={{ width: 150, height: 44, borderRadius: 8 }} />
+      </section>
+    );
+  }
+
   return (
     <section className="brief">
       <div className="brief-top">
@@ -232,7 +254,7 @@ export default function ArenaPage({ onRequireAuth }) {
         <p className="empty-flight">
           {tasks.length === 0
             ? "No agency tasks yet. Add one under New task, then come back to run it."
-            : "Run the models. Each draft shows up with only a letter until you score it."}
+            : ""}
         </p>
       )}
 
@@ -251,7 +273,17 @@ export default function ArenaPage({ onRequireAuth }) {
                 <p className="draft-meta">{draftStatus(card)}</p>
 
                 <div className={`manuscript ${failed ? "is-failed" : ""}`}>
-                  {card.text || (card.status === "streaming" ? "Still writing." : "No text came back.")}
+                  {card.text ? (
+                    card.text
+                  ) : card.status === "streaming" ? (
+                    <div className="skeleton-stack">
+                      <div className="skeleton" style={{ width: "90%", height: 14 }} />
+                      <div className="skeleton" style={{ width: "78%", height: 14 }} />
+                      <div className="skeleton" style={{ width: "60%", height: 14 }} />
+                    </div>
+                  ) : (
+                    "No text came back."
+                  )}
                 </div>
 
                 {failed && card.response_id && (

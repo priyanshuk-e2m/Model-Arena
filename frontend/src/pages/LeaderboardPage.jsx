@@ -3,122 +3,167 @@ import { apiRequest } from "../api/client";
 
 export default function LeaderboardPage() {
   const [board, setBoard] = useState([]);
-  const [selectedTask, setSelectedTask] = useState(null);
+  const [loadingBoard, setLoadingBoard] = useState(true);
+  const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [votes, setVotes] = useState([]);
+  const [loadingVotes, setLoadingVotes] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     apiRequest("/leaderboard")
-      .then(setBoard)
-      .catch((err) => setError(err.message));
+      .then((data) => {
+        setBoard(data);
+        if (data.length > 0) {
+          setSelectedTaskId(data[0].task_id);
+        }
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoadingBoard(false));
   }, []);
 
-  async function openTaskVotes(task) {
-    setSelectedTask(task);
-    try {
-      const data = await apiRequest(`/leaderboard/${task.task_id}/votes`);
-      setVotes(data);
-    } catch (err) {
-      setError(err.message);
-    }
+  useEffect(() => {
+    if (!selectedTaskId) return;
+    setLoadingVotes(true);
+    apiRequest(`/leaderboard/${selectedTaskId}/votes`)
+      .then(setVotes)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoadingVotes(false));
+  }, [selectedTaskId]);
+
+  const selectedTask = board.find((t) => t.task_id === selectedTaskId);
+
+  if (loadingBoard) {
+    return (
+      <section className="stack" aria-busy="true" aria-label="Loading leaderboard">
+        <div className="lb-shell">
+          <aside className="lb-sidebar">
+            <div className="lb-sidebar-title">Tasks</div>
+            <div className="skeleton-stack" style={{ padding: "0 8px" }}>
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="skeleton" style={{ height: 40, borderRadius: 8 }} />
+              ))}
+            </div>
+          </aside>
+          <div className="lb-main">
+            <div>
+              <div className="lb-header">
+                <div className="skeleton" style={{ width: 220, height: 28 }} />
+                <div className="skeleton" style={{ width: 160, height: 18 }} />
+              </div>
+              <div className="lb-rank-list" style={{ marginTop: 20 }}>
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="skeleton" style={{ height: 58, borderRadius: 10 }} />
+                ))}
+              </div>
+            </div>
+            <div className="lb-votes-section">
+              <div className="skeleton" style={{ width: 160, height: 20, marginBottom: 14 }} />
+              <div className="skeleton-stack">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="skeleton" style={{ height: 48 }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
     <section className="stack">
-      <div className="page-intro">
-        <h1>Leaderboard</h1>
-        <p>Ranked model averages per task. Select any row or "Inspect votes" to view the vote ledger.</p>
-      </div>
-
       {error && (
         <p className="alert" role="alert">
           {error}
         </p>
       )}
 
-      {board.map((task) => (
-        <div key={task.task_id} className="sheet-block">
-          <div className="sheet-head">
-            <h2>{task.task_name}</h2>
-            <span className="rate">
-              α <b>{task.alpha}</b> · β <b>{task.beta}</b> · γ <b>{task.gamma}</b>
-            </span>
-          </div>
+      <div className="lb-shell">
+        <aside className="lb-sidebar" aria-label="Tasks">
+          <div className="lb-sidebar-title">Tasks</div>
+          {board.map((task) => (
+            <button
+              key={task.task_id}
+              type="button"
+              className={`lb-task-btn ${task.task_id === selectedTaskId ? "is-active" : ""}`}
+              onClick={() => setSelectedTaskId(task.task_id)}
+            >
+              {task.task_name}
+            </button>
+          ))}
+        </aside>
 
-          {task.rankings.length === 0 ? (
-            <p className="quiet">No votes yet.</p>
+        <div className="lb-main">
+          {!selectedTask ? (
+            <p className="quiet">No tasks available yet.</p>
           ) : (
-            <div>
-              {task.rankings.map((r, idx) => (
-                <button
-                  key={r.model_id}
-                  type="button"
-                  className="rank-line"
-                  onClick={() => openTaskVotes(task)}
-                >
-                  <span className="rank-num">{idx + 1}</span>
-                  <span className="rank-model">{r.model_id}</span>
-                  <span className="rank-votes quiet">
-                    {r.vote_count} {r.vote_count === 1 ? "vote" : "votes"}
+            <>
+              <div>
+                <div className="lb-header">
+                  <h1>{selectedTask.task_name}</h1>
+                  <span className="rate">
+                    α {selectedTask.alpha} · β {selectedTask.beta} · γ {selectedTask.gamma}
                   </span>
-                  <span className="rank-score">{r.avg_score}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                className="see-votes"
-                onClick={() => openTaskVotes(task)}
-              >
-                Inspect votes →
-              </button>
-            </div>
+                </div>
+
+                {selectedTask.rankings.length === 0 ? (
+                  <p className="quiet" style={{ marginTop: 16 }}>
+                    No votes recorded for this task yet.
+                  </p>
+                ) : (
+                  <div className="lb-rank-list" style={{ marginTop: 20 }}>
+                    {selectedTask.rankings.map((r, idx) => (
+                      <div
+                        key={r.model_id}
+                        className={`lb-rank-row ${idx === 0 ? "is-first" : ""}`}
+                      >
+                        <span className="lb-rank-num">{idx + 1}</span>
+                        <span className="lb-rank-model">{r.model_id}</span>
+                        <span className="quiet">
+                          {r.vote_count} {r.vote_count === 1 ? "vote" : "votes"}
+                        </span>
+                        <span className="lb-rank-score">{r.avg_score}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="lb-votes-section">
+                <h2>Individual votes ({loadingVotes ? "…" : votes.length})</h2>
+                {loadingVotes ? (
+                  <div className="skeleton-stack">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="skeleton" style={{ height: 48 }} />
+                    ))}
+                  </div>
+                ) : votes.length === 0 ? (
+                  <p className="quiet">No individual votes yet.</p>
+                ) : (
+                  votes.map((v) => (
+                    <div key={v.vote_id} className="vote-line">
+                      <div>
+                        <strong>{v.model_id}</strong>
+                        <p className="quiet">
+                          {v.voter_name}
+                          {v.is_llm_judge ? " · LLM" : ""}
+                          {v.latency_ms != null ? ` · ${v.latency_ms} ms` : ""}
+                        </p>
+                      </div>
+                      <p className="quiet">
+                        Q {v.quality_score} · S {v.speed_score} · C {v.cost_score} ·{" "}
+                        <span className="vote-score" style={{ color: "var(--text)" }}>
+                          {v.combined_score}
+                        </span>
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
           )}
         </div>
-      ))}
-
-      {selectedTask && (
-        <div className="ledger-backdrop" onClick={() => setSelectedTask(null)}>
-          <div
-            className="ledger"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ledger-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="ledger-head">
-              <div>
-                <h2 id="ledger-title">{selectedTask.task_name}</h2>
-                <p className="quiet">
-                  {votes.length} {votes.length === 1 ? "vote" : "votes"} · α {selectedTask.alpha} · β {selectedTask.beta} · γ {selectedTask.gamma}
-                </p>
-              </div>
-              <button className="btn-quiet" onClick={() => setSelectedTask(null)}>
-                Close
-              </button>
-            </div>
-
-            {votes.length === 0 ? (
-              <p className="quiet">No votes recorded for this task.</p>
-            ) : (
-              votes.map((v) => (
-                <div key={v.vote_id} className="vote-line">
-                  <div>
-                    <strong>{v.model_id}</strong>
-                    <p className="quiet">
-                      {v.voter_name}
-                      {v.is_llm_judge ? " · LLM" : ""}
-                    </p>
-                  </div>
-                  <p>
-                    Q {v.quality_score} · S {v.speed_score} · C {v.cost_score} ·{" "}
-                    <span className="vote-score">{v.combined_score}</span>
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -1,28 +1,42 @@
 import { useState } from "react";
 import { apiRequest, getToken } from "../api/client";
 
-const EMPTY_MODEL = { model_id: "", cost_usd: "0" };
-
 export default function NewTaskPage({ onCreated, onRequireAuth }) {
   const [name, setName] = useState("");
   const [defaultPrompt, setDefaultPrompt] = useState("");
-  const [alpha, setAlpha] = useState(0.5);
-  const [beta, setBeta] = useState(0.25);
-  const [gamma, setGamma] = useState(0.25);
+  const [alpha, setAlpha] = useState("0.5");
+  const [beta, setBeta] = useState("0.25");
+  const [gamma, setGamma] = useState("0.25");
   const [models, setModels] = useState([
     { model_id: "meta-llama/llama-3.3-70b-instruct:free", cost_usd: "0" },
     { model_id: "google/gemini-2.0-flash-exp:free", cost_usd: "0" },
   ]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [draftModelName, setDraftModelName] = useState("");
+  const [draftCost, setDraftCost] = useState("");
   const [error, setError] = useState("");
 
-  function updateModel(index, patch) {
-    setModels((prev) => prev.map((model, i) => (i === index ? { ...model, ...patch } : model)));
+  function handleAddModel(e) {
+    e.preventDefault();
+    const trimmed = draftModelName.trim();
+    if (!trimmed) return;
+    setModels((prev) => [
+      ...prev,
+      { model_id: trimmed, cost_usd: draftCost === "" ? "0" : draftCost },
+    ]);
+    setDraftModelName("");
+    setDraftCost("");
+    setShowAddModal(false);
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     if (!getToken()) {
       onRequireAuth();
+      return;
+    }
+    if (models.length < 2) {
+      setError("Add at least 2 models.");
       return;
     }
     setError("");
@@ -32,9 +46,9 @@ export default function NewTaskPage({ onCreated, onRequireAuth }) {
         body: JSON.stringify({
           name,
           default_prompt: defaultPrompt,
-          alpha: Number(alpha),
-          beta: Number(beta),
-          gamma: Number(gamma),
+          alpha: parseFloat(alpha) || 0.5,
+          beta: parseFloat(beta) || 0.25,
+          gamma: parseFloat(gamma) || 0.25,
           models_config: models.map((m) => {
             const cost = parseFloat(m.cost_usd) || 0;
             return {
@@ -52,98 +66,139 @@ export default function NewTaskPage({ onCreated, onRequireAuth }) {
   }
 
   return (
-    <form className="form-sheet" onSubmit={handleSubmit}>
+    <section className="new-task-wrap">
       <h1>New task</h1>
 
-      <label className="field">
-        <span className="field-label">Task name</span>
-        <input
-          placeholder="SEO meta description"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-      </label>
-
-      <label className="field">
-        <span className="field-label">Default prompt</span>
-        <textarea
-          rows={3}
-          placeholder="The prompt everyone on this task starts from."
-          value={defaultPrompt}
-          onChange={(e) => setDefaultPrompt(e.target.value)}
-          required
-        />
-      </label>
-
-      <div className="weight-row">
+      <form className="stack" style={{ gap: 20 }} onSubmit={handleSubmit}>
         <label className="field">
-          <span className="field-label">α quality</span>
-          <input type="number" step="0.05" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
+          <span className="field-label">Title</span>
+          <input
+            placeholder="Task title"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
         </label>
-        <label className="field">
-          <span className="field-label">β speed</span>
-          <input type="number" step="0.05" value={beta} onChange={(e) => setBeta(e.target.value)} />
-        </label>
-        <label className="field">
-          <span className="field-label">γ cost</span>
-          <input type="number" step="0.05" value={gamma} onChange={(e) => setGamma(e.target.value)} />
-        </label>
-      </div>
 
-      <div>
-        <div className="sheet-head">
+        <label className="field">
+          <span className="field-label">Description</span>
+          <textarea
+            rows={4}
+            placeholder="What is this task about?"
+            value={defaultPrompt}
+            onChange={(e) => setDefaultPrompt(e.target.value)}
+            required
+          />
+        </label>
+
+        <div className="weight-row">
+          <label className="field">
+            <span className="field-label">α quality</span>
+            <input type="number" step="0.05" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field-label">β speed</span>
+            <input type="number" step="0.05" value={beta} onChange={(e) => setBeta(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field-label">γ cost</span>
+            <input type="number" step="0.05" value={gamma} onChange={(e) => setGamma(e.target.value)} />
+          </label>
+        </div>
+
+        <div className="field" style={{ gap: 10 }}>
           <span className="field-label">Models</span>
-          <button type="button" className="btn-quiet" onClick={() => setModels([...models, { ...EMPTY_MODEL }])}>
-            Add a model
+          <p className="field-help">
+            Enter OpenRouter model IDs (e.g. provider/model-name:free) and cost per 1M tokens.
+          </p>
+
+          <div className="model-cards-grid">
+            {models.map((m, i) => {
+              const cost = parseFloat(m.cost_usd) || 0;
+              return (
+                <div key={i} className="model-tile">
+                  <span className="model-tile-name">{m.model_id}</span>
+                  <span className="model-tile-cost">${cost.toFixed(2)}</span>
+                  {models.length > 2 && (
+                    <button
+                      type="button"
+                      className="model-tile-remove"
+                      aria-label={`Remove ${m.model_id}`}
+                      onClick={() => setModels(models.filter((_, idx) => idx !== i))}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
+            <button
+              type="button"
+              className="add-model-tile"
+              onClick={() => setShowAddModal(true)}
+            >
+              + Add model
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div>
+          <button className="btn-primary" type="submit">
+            Save task
           </button>
         </div>
-        <p className="field-help">Use the OpenRouter id exactly, such as provider/model:free. A wrong id fails the run.</p>
+      </form>
 
-        <div className="model-list">
-          {models.map((m, i) => (
-            <div key={i} className="model-row">
-              <label className="field">
-                <span className="field-label">Model id</span>
-                <input
-                  placeholder="provider/model-name:free"
-                  value={m.model_id}
-                  onChange={(e) => updateModel(i, { model_id: e.target.value })}
-                  required
-                />
-              </label>
-              <label className="field">
-                <span className="field-label">Cost ($ / 1M tokens)</span>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  placeholder="0.00"
-                  value={m.cost_usd}
-                  onChange={(e) => updateModel(i, { cost_usd: e.target.value })}
-                />
-              </label>
-              {models.length > 2 ? (
-                <button type="button" className="btn-quiet" onClick={() => setModels(models.filter((_, idx) => idx !== i))}>
-                  Remove
-                </button>
-              ) : (
-                <span />
-              )}
+      {showAddModal && (
+        <div className="sheet-backdrop" onClick={() => setShowAddModal(false)}>
+          <form
+            className="sheet-modal"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleAddModel}
+          >
+            <div className="sheet-modal-head">
+              <h2>Add a model</h2>
+              <button type="button" className="btn-quiet" onClick={() => setShowAddModal(false)}>
+                Close
+              </button>
             </div>
-          ))}
+
+            <label className="field">
+              <span className="field-label">Model name</span>
+              <input
+                placeholder="provider/model-name:free"
+                value={draftModelName}
+                onChange={(e) => setDraftModelName(e.target.value)}
+                required
+                autoFocus
+              />
+            </label>
+
+            <label className="field">
+              <span className="field-label">Cost ($ / 1M tokens)</span>
+              <input
+                type="number"
+                step="any"
+                min="0"
+                placeholder="$0.00"
+                value={draftCost}
+                onChange={(e) => setDraftCost(e.target.value)}
+              />
+            </label>
+
+            <button className="btn-primary" type="submit" style={{ width: "100%" }}>
+              Add to task
+            </button>
+          </form>
         </div>
-      </div>
-
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
       )}
-
-      <button className="btn-primary" type="submit">
-        Save task
-      </button>
-    </form>
+    </section>
   );
 }
