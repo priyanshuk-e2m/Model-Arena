@@ -1424,10 +1424,15 @@ html.hero-ready .send-btn::before {
   transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.btn-quiet:hover {
+.btn-quiet:hover:not(:disabled) {
   color: var(--heading);
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.22);
+}
+
+.btn-quiet:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .quiet {
@@ -1955,10 +1960,65 @@ html.hero-ready .send-btn::before {
   padding-top: 24px;
 }
 
+.lb-votes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
 .lb-votes-section h2 {
   font-size: 17px;
-  margin-bottom: 14px;
   color: var(--heading);
+}
+
+.lb-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 18px;
+  margin-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+
+.lb-page-numbers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lb-page-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--nav);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.lb-page-btn:hover {
+  color: var(--heading);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.lb-page-btn.is-active {
+  background: #ffffff;
+  color: #0c0c0c;
+  border-color: #ffffff;
+}
+
+.lb-page-ellipsis {
+  color: var(--muted);
+  padding: 0 4px;
+  font-size: 13px;
 }
 
 .vote-line {
