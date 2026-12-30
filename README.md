@@ -4,6 +4,11 @@ An internal blind LLM evaluation workbench built with **FastAPI**, **React (Vite
 
 ---
 
+## Live Demo
+- **Domain:** https://model-arena-one.vercel.app
+
+---
+
 ## Project Structure
 
 ```text
