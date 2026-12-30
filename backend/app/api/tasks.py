@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.task import Task
 from app.models.user import User
-from app.services.auth_service import get_current_user
+from app.services.auth_service import get_current_user, require_admin
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -29,7 +29,10 @@ class TaskCreate(BaseModel):
 
 
 @router.get("")
-async def list_tasks(db: Annotated[AsyncSession, Depends(get_db)]):
+async def list_tasks(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _current_user: Annotated[User, Depends(get_current_user)],
+):
     result = await db.execute(select(Task).order_by(Task.id))
     tasks = result.scalars().all()
     return [
@@ -51,7 +54,7 @@ async def list_tasks(db: Annotated[AsyncSession, Depends(get_db)]):
 async def create_task(
     payload: TaskCreate,
     db: Annotated[AsyncSession, Depends(get_db)],
-    _current_user: Annotated[User, Depends(get_current_user)],
+    _admin_user: Annotated[User, Depends(require_admin)],
 ):
     task = Task(
         name=payload.name,

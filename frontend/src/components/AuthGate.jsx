@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { apiRequest, setToken } from "../api/client";
+import { apiRequest, setToken, setUser } from "../api/client";
 
-export default function AuthGate({ onSuccess }) {
+export default function AuthGate({ onSuccess, onBack }) {
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,7 +21,8 @@ export default function AuthGate({ onSuccess }) {
         body: JSON.stringify(body),
       });
       setToken(data.access_token);
-      onSuccess();
+      setUser(data.user);
+      onSuccess(data.user);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -31,7 +32,15 @@ export default function AuthGate({ onSuccess }) {
 
   return (
     <div className="auth-screen">
-      <div className="auth-wrap">
+      <div style={{ width: "100%", maxWidth: 900 }}>
+        {onBack && (
+          <div style={{ marginBottom: 14 }}>
+            <button type="button" className="btn-quiet" onClick={onBack}>
+              ← Back to home
+            </button>
+          </div>
+        )}
+        <div className="auth-wrap">
         <form
           className={`auth-form ${isRegister ? "is-off" : ""}`}
           style={{ visibility: isRegister ? "hidden" : "visible" }}
@@ -124,6 +133,7 @@ export default function AuthGate({ onSuccess }) {
             {isRegister ? "Log in" : "Register"}
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

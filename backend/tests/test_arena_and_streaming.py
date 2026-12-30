@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.database import Base, get_db
 from app.main import app
+from app.models.user import User
+from app.services.auth_service import create_access_token
 from app.services.openrouter_service import retry_single_model, run_models_parallel
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -117,13 +119,20 @@ async def test_retry_single_model_timeout():
 
 @pytest.mark.asyncio
 async def test_arena_vote_human_and_llm_judge(client_and_session):
-    client, _ = client_and_session
+    client, session_factory = client_and_session
 
-    reg = await client.post(
-        "/auth/register",
-        json={"name": "Judge Tester", "email": "judge@example.com", "password": "password123"},
-    )
-    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    async with session_factory() as db:
+        admin = User(
+            supabase_uid="arena-admin-uid",
+            name="Judge Tester",
+            email="judge@example.com",
+            role="admin",
+        )
+        db.add(admin)
+        await db.commit()
+
+    token = create_access_token({"sub": "arena-admin-uid", "email": "judge@example.com"})
+    headers = {"Authorization": f"Bearer {token}"}
 
     task_res = await client.post(
         "/tasks",
@@ -159,7 +168,7 @@ async def test_arena_vote_human_and_llm_judge(client_and_session):
 
     with (
         patch("app.api.arena.run_models_parallel", side_effect=fake_run_parallel),
-        patch("app.api.arena.AsyncSessionLocal", new=_),
+        patch("app.api.arena.AsyncSessionLocal", new=session_factory),
     ):
         run_res = await client.post(
             "/arena/run",
@@ -218,10 +227,10 @@ async def test_arena_vote_human_and_llm_judge(client_and_session):
         assert all(r["quality_score"] == 4 for r in judge_res.json()["results"])
 
     # Leaderboard & votes drilldown
-    lb = await client.get("/leaderboard")
+    lb = await client.get("/leaderboard", headers=headers)
     assert lb.status_code == 200
     assert len(lb.json()[0]["rankings"]) == 2
 
-    votes = await client.get(f"/leaderboard/{task_id}/votes")
+    votes = await client.get(f"/leaderboard/{task_id}/votes", headers=headers)
     assert votes.status_code == 200
     assert len(votes.json()) == 4

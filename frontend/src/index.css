@@ -145,6 +145,58 @@ input:focus, textarea:focus, select:focus {
   font-size: 14px;
 }
 
+/* Landing Page */
+.landing-shell {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 24px 24px 72px;
+}
+
+.landing-main {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  padding-top: 32px;
+}
+
+.landing-hero {
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.landing-hero h1 {
+  font-size: 40px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.landing-lead {
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.landing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.landing-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.landing-card h2 {
+  font-size: 16px;
+}
+
 /* Skeleton Loading */
 @keyframes skeleton-pulse {
   0%, 100% {
