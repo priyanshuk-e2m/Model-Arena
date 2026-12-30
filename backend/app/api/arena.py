@@ -176,6 +176,20 @@ async def arena_vote(
     results = []
     if payload.use_llm_judge:
         for r in responses:
+            if r.status != "success":
+                results.append(
+                    {
+                        "response_id": r.id,
+                        "blind_label": r.blind_label,
+                        "model_id": r.model_id,
+                        "quality_score": None,
+                        "speed_score": None,
+                        "cost_score": None,
+                        "combined_score": None,
+                        "rationale": f"Skipped ({r.status})",
+                    }
+                )
+                continue
             judge_res = await evaluate_with_llm_judge(
                 client=request.app.state.http_client,
                 judge_model=payload.judge_model,
@@ -213,7 +227,7 @@ async def arena_vote(
     else:
         for item in payload.votes:
             r = resp_map.get(item.response_id)
-            if not r:
+            if not r or r.status != "success":
                 continue
             combined = compute_combined_score(
                 task.alpha,

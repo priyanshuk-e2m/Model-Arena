@@ -108,7 +108,7 @@ export default function ArenaPage({ onRequireAuth }) {
                 cost_usd: ev.cost_usd,
               },
             }));
-            if (ev.response_id) {
+            if (ev.response_id && ev.status === "success") {
               setHumanVotes((prev) => ({
                 ...prev,
                 [ev.response_id]: { quality_score: 4, speed_score: 4, cost_score: 4 },
@@ -141,6 +141,12 @@ export default function ArenaPage({ onRequireAuth }) {
           cost_usd: res.cost_usd,
         },
       }));
+      if (res.response_id && res.status === "success") {
+        setHumanVotes((prev) => ({
+          ...prev,
+          [res.response_id]: { quality_score: 4, speed_score: 4, cost_score: 4 },
+        }));
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -332,7 +338,7 @@ export default function ArenaPage({ onRequireAuth }) {
                 {rev && (
                   <div className="reveal">
                     <span className="field-label">Combined score</span>
-                    <span className="score">{rev.combined_score}</span>
+                    <span className="score">{rev.combined_score ?? "Skipped"}</span>
                     {rev.rationale && <p className="quiet">{rev.rationale}</p>}
                   </div>
                 )}
