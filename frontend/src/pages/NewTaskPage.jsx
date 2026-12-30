@@ -81,10 +81,10 @@ export default function NewTaskPage({ onCreated, onRequireAuth }) {
         </label>
 
         <label className="field">
-          <span className="field-label">Description</span>
+          <span className="field-label">Prompt</span>
           <textarea
             rows={4}
-            placeholder="What is this task about?"
+            placeholder="Write a detailed prompt for the agency task"
             value={defaultPrompt}
             onChange={(e) => setDefaultPrompt(e.target.value)}
             required
