@@ -11,6 +11,7 @@ export default function ArenaPage({ onRequireAuth }) {
   const [cards, setCards] = useState({});
   const [evalMode, setEvalMode] = useState("human");
   const [humanVotes, setHumanVotes] = useState({});
+  const [submittingVote, setSubmittingVote] = useState(false);
   const [revealed, setRevealed] = useState(null);
   const [error, setError] = useState("");
 
@@ -158,6 +159,7 @@ export default function ArenaPage({ onRequireAuth }) {
       return;
     }
     setError("");
+    setSubmittingVote(true);
     try {
       const payload =
         evalMode === "judge"
@@ -177,6 +179,8 @@ export default function ArenaPage({ onRequireAuth }) {
       setRevealed(data.results);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmittingVote(false);
     }
   }
 
@@ -360,18 +364,26 @@ export default function ArenaPage({ onRequireAuth }) {
             <button
               className={`nav-link ${evalMode === "human" ? "is-active" : ""}`}
               onClick={() => setEvalMode("human")}
+              disabled={submittingVote}
             >
               I'll score them
             </button>
             <button
               className={`nav-link ${evalMode === "judge" ? "is-active" : ""}`}
               onClick={() => setEvalMode("judge")}
+              disabled={submittingVote}
             >
               LLM
             </button>
           </div>
-          <button className="btn-primary" onClick={handleVoteSubmit}>
-            {evalMode === "judge" ? "Score with the judge and reveal" : "Submit scores and reveal"}
+          <button className="btn-primary" onClick={handleVoteSubmit} disabled={submittingVote}>
+            {submittingVote
+              ? evalMode === "judge"
+                ? "Judging..."
+                : "Submitting..."
+              : evalMode === "judge"
+              ? "Score with the judge and reveal"
+              : "Submit scores and reveal"}
           </button>
         </div>
       )}
