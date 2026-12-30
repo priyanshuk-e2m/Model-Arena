@@ -1,35 +1,72 @@
-import { useState } from "react";
-import { clearToken, getToken } from "./api/client";
+import { useEffect, useState } from "react";
+import { apiRequest, clearToken, getToken, getUser, setUser } from "./api/client";
 import AuthGate from "./components/AuthGate";
 import ArenaPage from "./pages/ArenaPage";
+import LandingPage from "./pages/LandingPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
 import NewTaskPage from "./pages/NewTaskPage";
-
-const TABS = [
-  { id: "arena", label: "Bench" },
-  { id: "leaderboard", label: "Board" },
-  { id: "new-task", label: "New task" },
-];
 
 export default function App() {
   const [tab, setTab] = useState("arena");
   const [isAuthed, setIsAuthed] = useState(Boolean(getToken()));
+  const [showAuth, setShowAuth] = useState(false);
+  const [user, setUserState] = useState(() => getUser());
+
+  useEffect(() => {
+    if (!isAuthed) return;
+    apiRequest("/auth/me")
+      .then((me) => {
+        setUser(me);
+        setUserState(me);
+      })
+      .catch(() => {
+        clearToken();
+        setIsAuthed(false);
+        setUserState(null);
+      });
+  }, [isAuthed]);
 
   function handleLogout() {
     clearToken();
     setIsAuthed(false);
+    setShowAuth(false);
+    setUserState(null);
+    setTab("arena");
   }
 
   if (!isAuthed) {
-    return <AuthGate onSuccess={() => setIsAuthed(true)} />;
+    if (showAuth) {
+      return (
+        <AuthGate
+          onBack={() => setShowAuth(false)}
+          onSuccess={(loggedUser) => {
+            setUserState(loggedUser);
+            setIsAuthed(true);
+            setShowAuth(false);
+          }}
+        />
+      );
+    }
+    return <LandingPage onGetStarted={() => setShowAuth(true)} />;
   }
+
+  const isAdmin = user?.role === "admin";
+  const navItems = [
+    { id: "arena", label: "Bench" },
+    { id: "leaderboard", label: "Board" },
+    ...(isAdmin ? [{ id: "new-task", label: "New task" }] : []),
+  ];
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <span className="wordmark">Model Arena</span>
+      <header className="navbar">
+        <div className="auth-gate-brand">
+          <span className="brand-mark" />
+          <span>Model Arena</span>
+        </div>
+
         <nav className="nav" aria-label="Sections">
-          {TABS.map((item) => (
+          {navItems.map((item) => (
             <button
               key={item.id}
               className={`nav-link ${tab === item.id ? "is-active" : ""}`}
@@ -40,16 +77,20 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <button className="nav-link" onClick={handleLogout}>
+
+        <button className="btn-quiet" onClick={handleLogout}>
           Sign out
         </button>
       </header>
 
       <main>
         {tab === "arena" && <ArenaPage onRequireAuth={handleLogout} />}
-        {tab === "leaderboard" && <LeaderboardPage />}
-        {tab === "new-task" && (
-          <NewTaskPage onCreated={() => setTab("arena")} onRequireAuth={handleLogout} />
+        {tab === "leaderboard" && <LeaderboardPage user={user} />}
+        {tab === "new-task" && isAdmin && (
+          <NewTaskPage
+            onCreated={() => setTab("arena")}
+            onRequireAuth={handleLogout}
+          />
         )}
       </main>
     </div>

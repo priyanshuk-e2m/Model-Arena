@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../api/client";
 
-export default function LeaderboardPage() {
+export default function LeaderboardPage({ user }) {
   const [board, setBoard] = useState([]);
   const [loadingBoard, setLoadingBoard] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
@@ -130,7 +130,9 @@ export default function LeaderboardPage() {
               </div>
 
               <div className="lb-votes-section">
-                <h2>Individual votes ({loadingVotes ? "…" : votes.length})</h2>
+                <h2>
+                  {user?.role === "admin" ? "All votes" : "Your votes"} ({loadingVotes ? "…" : votes.length})
+                </h2>
                 {loadingVotes ? (
                   <div className="skeleton-stack">
                     {[1, 2, 3].map((i) => (

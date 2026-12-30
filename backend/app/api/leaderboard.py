@@ -9,12 +9,16 @@ from app.models.response import Response
 from app.models.task import Task
 from app.models.user import User
 from app.models.vote import Vote
+from app.services.auth_service import get_current_user
 
 router = APIRouter(prefix="/leaderboard", tags=["leaderboard"])
 
 
 @router.get("")
-async def get_leaderboard(db: Annotated[AsyncSession, Depends(get_db)]):
+async def get_leaderboard(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _current_user: Annotated[User, Depends(get_current_user)],
+):
     tasks = (await db.execute(select(Task).order_by(Task.id))).scalars().all()
     leaderboard = []
 
@@ -56,6 +60,7 @@ async def get_leaderboard(db: Annotated[AsyncSession, Depends(get_db)]):
 async def get_task_votes(
     task_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     task = (await db.execute(select(Task).where(Task.id == task_id))).scalar_one_or_none()
     if not task:
@@ -66,8 +71,12 @@ async def get_task_votes(
         .join(Response, Vote.response_id == Response.id)
         .join(User, Vote.user_id == User.id)
         .where(Vote.task_id == task_id)
-        .order_by(Vote.created_at.desc())
     )
+    # RBAC / RLS: regular users can only see their own votes
+    if current_user.role != "admin":
+        stmt = stmt.where(Vote.user_id == current_user.id)
+
+    stmt = stmt.order_by(Vote.created_at.desc())
     rows = (await db.execute(stmt)).all()
     return [
         {
