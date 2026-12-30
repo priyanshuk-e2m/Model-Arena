@@ -205,49 +205,55 @@ export default function ArenaPage({ onRequireAuth }) {
 
   return (
     <section className="brief">
-      <div className="brief-top">
-        <label className="field">
-          <span className="field-label">Agency task</span>
-          <select value={selectedTaskId} onChange={handleTaskChange} disabled={running || tasks.length === 0}>
-            {tasks.length === 0 && <option value="">No tasks yet</option>}
-            {tasks.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="arena-composer-shell">
+        <div className="arena-composer">
+          <div className="composer-glow" aria-hidden="true" />
 
-        {selectedTask && (
-          <p className="rate" aria-label="Score weights">
-            <span>α quality <b>{selectedTask.alpha}</b></span>
-            <span>β speed <b>{selectedTask.beta}</b></span>
-            <span>γ cost <b>{selectedTask.gamma}</b></span>
-          </p>
-        )}
-      </div>
+          <div className="brief-top-row">
+            <label className="field">
+              <span className="field-label">Agency task</span>
+              <select value={selectedTaskId} onChange={handleTaskChange} disabled={running || tasks.length === 0}>
+                {tasks.length === 0 && <option value="">No tasks yet</option>}
+                {tasks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-      <div className="prompt-lock">
-        <span className="field-label">Prompt</span>
-        <p>{prompt}</p>
-      </div>
+            {selectedTask && (
+              <p className="rate" aria-label="Score weights">
+                <span>α quality <b>{selectedTask.alpha}</b></span>
+                <span>β speed <b>{selectedTask.beta}</b></span>
+                <span>γ cost <b>{selectedTask.gamma}</b></span>
+              </p>
+            )}
+          </div>
 
-      <div className="actions">
-        <button className="btn-primary" onClick={handleRun} disabled={running || !selectedTaskId}>
-          {running ? "Writing..." : "Run the models"}
-        </button>
-        {isVotingPhase && (
-          <button
-            className="btn-quiet"
-            onClick={() => {
-              setRunId(null);
-              setCards({});
-              setRevealed(null);
-            }}
-          >
-            Start another run
-          </button>
-        )}
+          <div className="prompt-lock-inner">
+            <span className="field-label">Prompt</span>
+            <p>{prompt}</p>
+          </div>
+
+          <div className="actions">
+            <button className="btn-primary" onClick={handleRun} disabled={running || !selectedTaskId}>
+              {running ? "Writing..." : "Run the models"}
+            </button>
+            {isVotingPhase && (
+              <button
+                className="btn-quiet"
+                onClick={() => {
+                  setRunId(null);
+                  setCards({});
+                  setRevealed(null);
+                }}
+              >
+                Start another run
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {error && (

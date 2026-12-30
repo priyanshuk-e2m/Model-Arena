@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest, clearToken, getToken, getUser, setUser } from "./api/client";
 import AuthGate from "./components/AuthGate";
+import LogoMark from "./components/LogoMark";
 import ArenaPage from "./pages/ArenaPage";
 import LandingPage from "./pages/LandingPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
@@ -61,8 +62,8 @@ export default function App() {
     <div className="app-shell">
       <header className="navbar">
         <div className="auth-gate-brand">
-          <span className="brand-mark" />
-          <span>Model Arena</span>
+          <LogoMark className="brand-logo" />
+          <span className="brand-wordmark">Model Arena</span>
         </div>
 
         <nav className="nav" aria-label="Sections">
@@ -78,12 +79,14 @@ export default function App() {
           ))}
         </nav>
 
-        <button className="btn-quiet" onClick={handleLogout}>
-          Sign out
-        </button>
+        <div className="navbar-actions">
+          <button className="btn-quiet" onClick={handleLogout}>
+            Sign out
+          </button>
+        </div>
       </header>
 
-      <main>
+      <main className="app-main">
         {tab === "arena" && <ArenaPage onRequireAuth={handleLogout} />}
         {tab === "leaderboard" && <LeaderboardPage user={user} />}
         {tab === "new-task" && isAdmin && (
